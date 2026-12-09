@@ -1,0 +1,84 @@
+{
+ "segments": [
+  {
+   "blend": "setA.blend",
+   "s": 1,
+   "e": 72
+  },
+  {
+   "blend": "setB.blend",
+   "s": 73,
+   "e": 168
+  },
+  {
+   "blend": "setA.blend",
+   "s": 169,
+   "e": 264
+  },
+  {
+   "blend": "setA.blend",
+   "s": 265,
+   "e": 360
+  },
+  {
+   "blend": "setA.blend",
+   "s": 361,
+   "e": 456
+  },
+  {
+   "blend": "setC.blend",
+   "s": 457,
+   "e": 576
+  },
+  {
+   "blend": "setC.blend",
+   "s": 577,
+   "e": 672
+  },
+  {
+   "blend": "setC.blend",
+   "s": 673,
+   "e": 744
+  },
+  {
+   "blend": "setC.blend",
+   "s": 745,
+   "e": 864
+  },
+  {
+   "blend": "setC.blend",
+   "s": 865,
+   "e": 960
+  },
+  {
+   "blend": "setA.blend",
+   "s": 961,
+   "e": 1032
+  },
+  {
+   "blend": "setA.blend",
+   "s": 1033,
+   "e": 1152
+  },
+  {
+   "blend": "setB.blend",
+   "s": 1153,
+   "e": 1248
+  },
+  {
+   "blend": "setB.blend",
+   "s": 1249,
+   "e": 1320
+  },
+  {
+   "blend": "setA.blend",
+   "s": 1321,
+   "e": 1392
+  },
+  {
+   "blend": "setA.blend",
+   "s": 1393,
+   "e": 1418
+  }
+ ]
+}
