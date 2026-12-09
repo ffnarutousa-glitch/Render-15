@@ -1,0 +1,41 @@
+name: render
+on:
+  workflow_dispatch:
+    inputs:
+      blend: {description: "blend file under scenes/", default: "test.blend"}
+      frames: {description: "total frames", default: "1"}
+      chunks: {description: "parallel jobs", default: "1"}
+  push:
+    paths: ["scenes/**", ".github/workflows/render.yml"]
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {matrix: "${{ steps.m.outputs.matrix }}"}
+    steps:
+      - id: m
+        run: |
+          N=${{ github.event.inputs.chunks || '1' }}
+          echo "matrix=$(python3 -c "import json;print(json.dumps(list(range($N))))")" >> $GITHUB_OUTPUT
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy: {matrix: {chunk: "${{ fromJson(needs.plan.outputs.matrix) }}"}, fail-fast: false}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Blender
+        run: |
+          curl -sL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz | tar xJ
+          sudo apt-get -qq install -y libxi6 libxkbcommon0 libxrender1 libgl1 libsm6 >/dev/null
+      - name: Render
+        run: |
+          B=${{ github.event.inputs.blend || '' }}; N=${{ github.event.inputs.chunks || '1' }}; F=${{ github.event.inputs.frames || '1' }}
+          C=${{ matrix.chunk }}; S=$(( C*F/N + 1 )); E=$(( (C+1)*F/N ))
+          mkdir -p out
+          if [ -n "$B" ] && [ -f "scenes/$B" ]; then
+            ./blender-4.2.3-linux-x64/blender -b "scenes/$B" -o "//../out/f_####" -s $S -e $E -a
+          else
+            ./blender-4.2.3-linux-x64/blender -b --python-expr "import bpy;s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.samples=16;s.render.filepath='$PWD/out/test_';bpy.ops.render.render(write_still=True)"
+          fi
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: {name: "frames-${{ matrix.chunk }}", path: out/}
