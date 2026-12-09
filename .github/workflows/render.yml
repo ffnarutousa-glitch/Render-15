@@ -46,7 +46,7 @@ jobs:
           mkdir -p exr png out
           CFG=$(ls -d blender/*/datafiles/colormanagement)/config.ocio
           while read BL S E; do
-            ./blender/blender -b "scenes/$BL" -P tools/render_seg.py -- $S $E $PWD/exr $SPP $PCT 2>&1 | grep -E "SEGMENT|Error|error|Saved: .*f_0*$S\.|denoiser" || true
+            date; ./blender/blender -b "scenes/$BL" -P tools/render_seg.py -- $S $E $PWD/exr $SPP $PCT 2>&1 | grep -E "SEGMENT|Error|error|Saved|denoiser|Fra:.*Sample 1/|Fra:.*Finished|Synchroniz|Loading render kernels" | tail -40 || true; date
             W=$((1080*PCT/100)) H=$((1920*PCT/100)) python3 tools/post.py tools/shots.json $CFG exr png $(seq $S $E)
             rm -f exr/*.exr
           done < segs.txt
