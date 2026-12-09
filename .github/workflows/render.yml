@@ -2,11 +2,11 @@ name: render
 on:
   workflow_dispatch:
     inputs:
-      blend: {description: "blend file under scenes/", default: "test.blend"}
-      frames: {description: "total frames", default: "1"}
+      manifest: {description: "job manifest under jobs/", default: "jobs/test.json"}
       chunks: {description: "parallel jobs", default: "1"}
-  push:
-    paths: ["scenes/**", ".github/workflows/render.yml"]
+      spp: {description: "cycles samples", default: "64"}
+      pct: {description: "resolution percent", default: "100"}
+      tag: {description: "artifact tag", default: "t"}
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -19,23 +19,41 @@ jobs:
   render:
     needs: plan
     runs-on: ubuntu-latest
-    strategy: {matrix: {chunk: "${{ fromJson(needs.plan.outputs.matrix) }}"}, fail-fast: false}
+    timeout-minutes: 340
+    strategy: {matrix: {chunk: "${{ fromJson(needs.plan.outputs.matrix) }}"}, fail-fast: false, max-parallel: 20}
     steps:
       - uses: actions/checkout@v4
+      - name: Cache Blender
+        id: cb
+        uses: actions/cache@v4
+        with: {path: blender, key: blender-5.2.3-x64}
       - name: Blender
+        if: steps.cb.outputs.cache-hit != 'true'
         run: |
-          curl -sL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz | tar xJ
-          sudo apt-get -qq install -y libxi6 libxkbcommon0 libxrender1 libgl1 libsm6 >/dev/null
+          curl -sL https://download.blender.org/release/Blender5.2/blender-5.2.3-linux-x64.tar.xz | tar xJ
+          mv blender-5.2.3-linux-x64 blender
+      - name: Deps
+        run: |
+          sudo apt-get -qq update >/dev/null; sudo apt-get -qq install -y libxi6 libxkbcommon0 libxrender1 libgl1 libsm6 libegl1 ffmpeg >/dev/null
+          pip install -q OpenEXR opencv-python-headless opencolorio numpy
+          nproc; free -g
       - name: Render
         run: |
-          B=${{ github.event.inputs.blend || '' }}; N=${{ github.event.inputs.chunks || '1' }}; F=${{ github.event.inputs.frames || '1' }}
-          C=${{ matrix.chunk }}; S=$(( C*F/N + 1 )); E=$(( (C+1)*F/N ))
-          mkdir -p out
-          if [ -n "$B" ] && [ -f "scenes/$B" ]; then
-            ./blender-4.2.3-linux-x64/blender -b "scenes/$B" -o "//../out/f_####" -s $S -e $E -a
-          else
-            ./blender-4.2.3-linux-x64/blender -b --python-expr "import bpy;s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.samples=16;s.render.filepath='$PWD/out/test_';bpy.ops.render.render(write_still=True)"
-          fi
+          N=${{ github.event.inputs.chunks || '1' }}; C=${{ matrix.chunk }}
+          SPP=${{ github.event.inputs.spp || '64' }}; PCT=${{ github.event.inputs.pct || '100' }}
+          MAN=${{ github.event.inputs.manifest || 'jobs/test.json' }}
+          python3 tools/plan.py $MAN $N $C > segs.txt; cat segs.txt
+          mkdir -p exr png out
+          CFG=$(ls -d blender/*/datafiles/colormanagement)/config.ocio
+          while read BL S E; do
+            ./blender/blender -b "scenes/$BL" -P tools/render_seg.py -- $S $E $PWD/exr $SPP $PCT 2>&1 | grep -E "SEGMENT|Error|error|Saved: .*f_0*$S\.|denoiser" || true
+            W=$((1080*PCT/100)) H=$((1920*PCT/100)) python3 tools/post.py tools/shots.json $CFG exr png $(seq $S $E)
+            rm -f exr/*.exr
+          done < segs.txt
+          FIRST=$(ls png | head -1 | tr -dc 0-9); LAST=$(ls png | tail -1 | tr -dc 0-9)
+          ffmpeg -loglevel error -y -framerate 24 -start_number $((10#$FIRST)) -i png/f_%04d.png -c:v libx264 -preset slow -crf 12 -pix_fmt yuv420p out/chunk_${FIRST}_${LAST}.mp4
+          for f in $(awk '{print $2}' segs.txt); do cp png/f_$(printf %04d $f).png out/ 2>/dev/null || true; done
+          cp png/f_$(printf %04d $((10#$LAST))).png out/ || true
           ls -la out
       - uses: actions/upload-artifact@v4
-        with: {name: "frames-${{ matrix.chunk }}", path: out/}
+        with: {name: "${{ github.event.inputs.tag || 't' }}-${{ matrix.chunk }}", path: out/, retention-days: 5}
