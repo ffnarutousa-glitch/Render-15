@@ -63,10 +63,10 @@ def process(f, inpath, outpath):
         yy=np.linspace(0.75,1.15,h,dtype=np.float32)[:,None]
         m=np.clip(mist,0,1)**1.15
         amt=np.clip(m*fog*(0.6+0.8*n)*yy,0,0.92)[...,None]
-        fc=np.array(s['fogc'],np.float32)*s.get('fogk',0.35)
+        fc=np.array(s['fogc'],np.float32)*s.get('fogk',0.12)
         # fog is lit: brighten fog where scene is bright (light bleeding into mist)
         lum=cv2.GaussianBlur(rgb,(0,0),max(2,w/60))
-        rgb=rgb*(1-amt)+(fc+lum*0.6)*amt
+        rgb=rgb*(1-amt)+(fc+lum*s.get('fogbleed',0.35))*amt
     # --- bloom
     lum=rgb.max(axis=2,keepdims=True)
     br=rgb*np.clip((lum-0.6)/1.5,0,1)
@@ -84,11 +84,17 @@ def process(f, inpath, outpath):
     l=img.mean(axis=2,keepdims=True)
     sh=np.clip(1-l*2.2,0,1)
     img=img+sh*np.array([-0.012,0.0,0.03],np.float32)
-    sat=s.get('sat',1.05); img=l+(img-l)*sat
+    # selective colour: only saturated reds survive (the bow tie); everything else drains toward cold grey
+    r_,g_,b_=img[...,0:1],img[...,1:2],img[...,2:3]
+    red=np.clip((r_-np.maximum(g_,b_)*1.5)*8,0,1)
+    sat=s.get('sat',0.55); img=l+(img-l)*(sat+(1.25-sat)*red)
+    img=img*np.array([0.94,0.99,1.06],np.float32)
+    # deep blacks: lift-free toe
+    bp=s.get('bp',0.018); img=np.clip((img-bp)/(1-bp),0,1)**s.get('gamma',1.08)
     # --- vignette
     yy,xx=np.mgrid[0:h,0:w].astype(np.float32); cx,cy=w/2,h*0.48
     r=np.sqrt(((xx-cx)/(w*0.75))**2+((yy-cy)/(h*0.62))**2)
-    v=np.clip(1-0.55*np.clip(r-0.35,0,1)**1.6,0,1)[...,None]
+    v=np.clip(1-0.75*np.clip(r-0.3,0,1)**1.5,0,1)[...,None]
     img=np.clip(img*v,0,1)
     if os.environ.get('DENOISE'): img=cv2.fastNlMeansDenoisingColored((img*255).astype(np.uint8),None,7,7,5,15).astype(np.float32)/255
     out=(img*255+np.random.default_rng(f).random(img.shape)*0.999).astype(np.uint8)  # dithered
