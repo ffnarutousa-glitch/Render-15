@@ -1,0 +1,104 @@
+{
+ "fps": 24,
+ "frames": 1476,
+ "shots": [
+  {
+   "id": "S1",
+   "s": 1,
+   "e": 119,
+   "blend": "main",
+   "tone": "cold"
+  },
+  {
+   "id": "S2",
+   "s": 120,
+   "e": 237,
+   "blend": "main",
+   "tone": "cold"
+  },
+  {
+   "id": "S3",
+   "s": 238,
+   "e": 336,
+   "blend": "main",
+   "tone": "mix"
+  },
+  {
+   "id": "S3b",
+   "s": 337,
+   "e": 408,
+   "blend": "main",
+   "tone": "warm"
+  },
+  {
+   "id": "S4",
+   "s": 409,
+   "e": 600,
+   "blend": "bike",
+   "tone": "flash"
+  },
+  {
+   "id": "S5",
+   "s": 601,
+   "e": 710,
+   "blend": "main",
+   "tone": "warm"
+  },
+  {
+   "id": "S6",
+   "s": 711,
+   "e": 818,
+   "blend": "main",
+   "tone": "warm"
+  },
+  {
+   "id": "S7",
+   "s": 819,
+   "e": 941,
+   "blend": "main",
+   "tone": "warm"
+  },
+  {
+   "id": "S8",
+   "s": 942,
+   "e": 1061,
+   "blend": "main",
+   "tone": "warm"
+  },
+  {
+   "id": "S9",
+   "s": 1062,
+   "e": 1142,
+   "blend": "main",
+   "tone": "cold"
+  },
+  {
+   "id": "S9b",
+   "s": 1143,
+   "e": 1238,
+   "blend": "main",
+   "tone": "mix"
+  },
+  {
+   "id": "S10",
+   "s": 1239,
+   "e": 1363,
+   "blend": "main",
+   "tone": "mix"
+  },
+  {
+   "id": "S10b",
+   "s": 1364,
+   "e": 1418,
+   "blend": "main",
+   "tone": "mix"
+  },
+  {
+   "id": "S11",
+   "s": 1419,
+   "e": 1476,
+   "blend": "main",
+   "tone": "warm"
+  }
+ ]
+}
