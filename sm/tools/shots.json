@@ -1,0 +1,104 @@
+{
+"fps": 24,
+"frames": 1478,
+"shots": [
+{
+"id": "S1",
+"s": 1,
+"e": 82,
+"blend": "main.blend",
+"tone": "dream"
+},
+{
+"id": "S2",
+"s": 83,
+"e": 202,
+"blend": "main.blend",
+"tone": "dream"
+},
+{
+"id": "S3",
+"s": 203,
+"e": 314,
+"blend": "main.blend",
+"tone": "bus"
+},
+{
+"id": "S4a",
+"s": 315,
+"e": 420,
+"blend": "main.blend",
+"tone": "dream"
+},
+{
+"id": "S4b",
+"s": 421,
+"e": 521,
+"blend": "main.blend",
+"tone": "dream"
+},
+{
+"id": "S5",
+"s": 522,
+"e": 623,
+"blend": "main.blend",
+"tone": "dream"
+},
+{
+"id": "S6",
+"s": 624,
+"e": 752,
+"blend": "main.blend",
+"tone": "dream"
+},
+{
+"id": "S7",
+"s": 753,
+"e": 810,
+"blend": "main.blend",
+"tone": "dream"
+},
+{
+"id": "S8",
+"s": 811,
+"e": 944,
+"blend": "main.blend",
+"tone": "dream"
+},
+{
+"id": "S9",
+"s": 945,
+"e": 1074,
+"blend": "main.blend",
+"tone": "pool"
+},
+{
+"id": "S10",
+"s": 1075,
+"e": 1165,
+"blend": "main.blend",
+"tone": "pool"
+},
+{
+"id": "S11",
+"s": 1166,
+"e": 1270,
+"blend": "main.blend",
+"tone": "dream"
+},
+{
+"id": "S12",
+"s": 1271,
+"e": 1416,
+"blend": "main.blend",
+"tone": "bus"
+},
+{
+"id": "S13",
+"s": 1417,
+"e": 1478,
+"blend": "main.blend",
+"tone": "dream"
+}
+]
+}
