@@ -54,9 +54,10 @@ jobs:
             python3 sm/tools/post_sm.py sm/tools/shots.json $CFG exr png $(seq $S $E)
             rm -f exr/*.exr
           done < segs.txt
-          FIRST=$(ls png | head -1 | tr -dc 0-9); LAST=$(ls png | tail -1 | tr -dc 0-9)
           FF=$(command -v ffmpeg || python3 -c "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())")
-          $FF -loglevel error -y -framerate 24 -start_number $((10#$FIRST)) -i png/f_%04d.png -c:v libx264 -preset slow -crf 12 -pix_fmt yuv420p out/chunk_${FIRST}_${LAST}.mp4
+          while read BL S E; do
+            $FF -loglevel error -y -framerate 24 -start_number $S -i png/f_%04d.png -frames:v $((E-S+1)) -c:v libx264 -preset slow -crf 12 -pix_fmt yuv420p out/chunk_$(printf %04d $S)_$(printf %04d $E).mp4
+          done < segs.txt
           for f in $(awk '{print $2}' segs.txt); do cp png/f_$(printf %04d $f).png out/ 2>/dev/null || true; done
           ls -la out
       - uses: actions/upload-artifact@v4

@@ -1,4 +1,4 @@
-"""Post for «صورت من» EXR frames: mist haze, bloom, AgX (OCIO), dreamcore pastel vs cold bus grade,
+"""v2 post (dreamcore v2 sets) for «صورت من» EXR frames: mist haze, bloom, AgX (OCIO), dreamcore pastel vs cold bus grade,
 chromatic fringe, VHS softness, vignette, dream<->bus flash -> PNG.
 usage: python post_sm.py <shots.json> <ocio_config> <in_dir> <out_dir> [frame ...]
 """
@@ -10,11 +10,11 @@ cfg=OCIO.Config.CreateFromFile(cfgp)
 t=OCIO.DisplayViewTransform(src='Linear Rec.709', display='sRGB', view='AgX')
 vp=OCIO.LegacyViewingPipeline(); vp.setDisplayViewTransform(t); vp.setLooksOverrideEnabled(True); vp.setLooksOverride('AgX - Base Contrast')
 PROC=vp.getProcessor(cfg).getDefaultCPUProcessor()
-D=dict(exp=1.0, haze=0.42, bloom=1.25, tone='dream')
-P={'S1':dict(D,haze=0.38),'S2':dict(D,haze=0.30),'S3':dict(exp=1.0,haze=0.0,bloom=0.9,tone='bus'),
-   'S4a':dict(D,haze=0.5),'S4b':dict(D,haze=0.55),'S5':dict(D),'S6':dict(D,haze=0.34),'S7':dict(D,haze=0.2,exp=1.0),
-   'S8':dict(D,haze=0.45),'S9':dict(D,haze=0.0,exp=1.05,tone='pool'),'S10':dict(D,haze=0.0,exp=1.05,tone='pool'),
-   'S11':dict(D,haze=0.25),'S12':dict(exp=0.95,haze=0.0,bloom=0.9,tone='bus'),'S13':dict(D,haze=0.42)}
+D=dict(exp=1.0, haze=0.55, bloom=0.9, tone='dream')
+P={'S1':dict(D),'S2':dict(D,haze=0.4),'S3':dict(exp=1.0,haze=0.0,bloom=0.9,tone='bus'),
+   'S4a':dict(D),'S4b':dict(D),'S5':dict(D),'S6':dict(D),'S7':dict(D,haze=0.3),
+   'S8':dict(D,haze=0.5),'S9':dict(D,haze=0.0,exp=1.0,tone='pool'),'S10':dict(D,haze=0.0,exp=1.0,tone='pool'),
+   'S11':dict(D,haze=0.4),'S12':dict(exp=0.95,haze=0.0,bloom=0.9,tone='bus'),'S13':dict(D)}
 EXP=float(os.environ.get('EXPX','1'))
 def shot_of(f):
     for s in SH['shots']:
@@ -53,25 +53,27 @@ def process(f, ip, op):
     rgb=np.clip(np.nan_to_num(rgb,nan=0,posinf=50),0,60)
     if mist is not None and p['haze']>0:
         m=np.clip(mist,0,1)[...,None]
-        hz=np.array([1.0,0.80,0.84],np.float32)*float(np.median(rgb))*1.4+0.04
-        amt=np.clip(m*p['haze']*1.6,0,0.85)
+        hz=np.array([1.0,0.80,0.90],np.float32)*1.05          # pink distance light, not a wall
+        amt=np.clip(m**0.9*p['haze'],0,0.6)
+        amt=np.where(m>0.995,0.10,amt)                     # keep the sky's colour and clouds
         rgb=rgb*(1-amt)+hz*amt
     l=rgb.max(axis=2,keepdims=True)
-    thr=0.55 if p['tone']!='bus' else 1.2
-    br=rgb*np.clip((l-thr)/1.5,0,1)
+    thr=0.85 if p['tone']!='bus' else 1.2
+    br=rgb*np.clip((l-thr)/1.2,0,1)
     bl=np.zeros_like(rgb)
-    for sig,wt in ((w/260,0.40),(w/90,0.35),(w/30,0.30)): bl+=cv2.GaussianBlur(br,(0,0),sig)*wt
-    rgb=rgb+bl*p['bloom']
+    for sig,wt in ((w/260,0.35),(w/80,0.35),(w/25,0.35)): bl+=cv2.GaussianBlur(br,(0,0),sig)*wt
+    rgb=rgb+bl*p['bloom']*np.array([1.0,0.86,0.92],np.float32)
     rgb*=p['exp']*EXP
     img=np.ascontiguousarray(rgb.astype(np.float32)); PROC.applyRGB(img); img=np.clip(img,0,1)
     L=img.mean(axis=2,keepdims=True)
     if p['tone'] in ('dream','pool'):
-        img=L+(img-L)*1.28                                   # pastel saturation
-        hi=np.clip((L-0.45)*2,0,1); lo=np.clip(1-L*2.2,0,1)
-        img=img+hi*np.array([0.03,-0.005,0.015],np.float32)+lo*np.array([-0.01,0.02,0.02],np.float32)  # pink highs, mint lows
-        img=0.06+img*0.92                                     # milky lifted blacks
-        img=cv2.GaussianBlur(img,(0,0),max(0.5,w/1500))       # VHS softness
-        img=chroma(img,w/420)
+        img=np.clip(L+(img-L)*1.30,0,1)                       # strong pastel colour
+        hi=np.clip((L-0.55)*2.2,0,1); lo=np.clip(1-L*2.2,0,1)
+        img=img+hi*np.array([0.035,-0.010,0.012],np.float32)+lo*np.array([0.012,-0.004,0.03],np.float32)  # warm-pink highs, lavender lows
+        img=np.clip(img,0,1)**0.94                            # slight overexposure
+        img=0.025+img*0.975
+        img=cv2.GaussianBlur(img,(0,0),max(0.45,w/1900))      # digicam softness
+        img=chroma(img,w/500)
     else:
         img=L+(img-L)*0.55                                    # cold, drained
         img=img*np.array([0.90,0.99,1.08],np.float32)
@@ -81,7 +83,7 @@ def process(f, ip, op):
     if fa>0: img=img*(1-fa)+np.array([1.0,0.92,0.94],np.float32)*fa
     yy,xx=np.mgrid[0:h,0:w].astype(np.float32)
     r=np.sqrt(((xx-w/2)/(w*0.72))**2+((yy-h*0.5)/(h*0.62))**2)
-    vig=0.30 if p['tone']!='bus' else 0.55
+    vig=0.26 if p['tone']!='bus' else 0.55
     img=img*np.clip(1-vig*np.clip(r-0.40,0,1)**1.6,0,1)[...,None]
     out=(np.clip(img,0,1)*255+np.random.default_rng(f).random(img.shape)*0.999).astype(np.uint8)
     cv2.imwrite(op,cv2.cvtColor(out,cv2.COLOR_RGB2BGR))
