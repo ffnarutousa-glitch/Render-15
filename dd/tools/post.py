@@ -92,6 +92,9 @@ def process(f, ip, op):
     img = L + (img - L) * 1.22
     lo = np.clip(1 - L * 2.6, 0, 1); hi = np.clip((L - 0.45) * 1.8, 0, 1)
     img = img * (1 - lo * 0.25) + lo * np.array([-0.03, 0.012, 0.010], np.float32) + hi * np.array([0.035, 0.0, -0.035], np.float32)
+    img = img * np.array([1.0, 0.93, 0.97], np.float32)               # pull orange towards crimson
+    sh = np.clip(1 - L * 3.2, 0, 1)
+    img = img + sh * np.array([-0.030, 0.018, 0.022], np.float32)     # cool teal-green shadows
     mid = np.clip(1 - np.abs(L - 0.45) * 2.2, 0, 1)
     img = img * (1 - mid * np.array([-0.04, 0.10, 0.04], np.float32))
     img = np.clip(img, 0, 1)
