@@ -10,7 +10,7 @@ cfg = OCIO.Config.CreateFromFile(cfgp)
 t = OCIO.DisplayViewTransform(src='Linear Rec.709', display='sRGB', view='AgX')
 vp = OCIO.LegacyViewingPipeline(); vp.setDisplayViewTransform(t); vp.setLooksOverrideEnabled(True); vp.setLooksOverride('AgX - Punchy')
 PROC = vp.getProcessor(cfg).getDefaultCPUProcessor()
-EXP = float(os.environ.get('EXPX', '1.0'))
+EXP = float(os.environ.get('EXPX', '1.2'))
 OW, OH = 1080, 1920
 
 def read_exr(p):
