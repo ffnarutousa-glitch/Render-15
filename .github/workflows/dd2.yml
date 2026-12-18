@@ -1,0 +1,65 @@
+name: dd2
+on:
+  workflow_dispatch:
+    inputs:
+      manifest: {description: "job manifest under sm2/jobs/", default: "dd2/jobs/full.json"}
+      chunks: {description: "parallel jobs", default: "1"}
+      spp: {description: "cycles samples", default: "32"}
+      pct: {description: "resolution percent", default: "70"}
+      tag: {description: "artifact tag", default: "b"}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {matrix: "${{ steps.m.outputs.matrix }}"}
+    steps:
+      - id: m
+        run: |
+          N=${{ github.event.inputs.chunks || '1' }}
+          echo "matrix=$(python3 -c "import json;print(json.dumps(list(range($N))))")" >> $GITHUB_OUTPUT
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy: {matrix: {chunk: "${{ fromJson(needs.plan.outputs.matrix) }}"}, fail-fast: false, max-parallel: 20}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            dd
+            dd2
+            tools
+      - name: Cache Blender
+        id: cb
+        uses: actions/cache@v4
+        with: {path: blender, key: blender-5.2.3-x64}
+      - name: Blender
+        if: steps.cb.outputs.cache-hit != 'true'
+        run: |
+          curl -sL https://download.blender.org/release/Blender5.2/blender-5.2.3-linux-x64.tar.xz | tar xJ
+          mv blender-5.2.3-linux-x64 blender
+      - name: Deps
+        run: |
+          for i in 1 2 3; do timeout 150 sudo apt-get -qq update >/dev/null && timeout 300 sudo apt-get -qq install -y libxi6 libxkbcommon0 libxrender1 libgl1 libsm6 libegl1 >/dev/null && break; echo "apt retry $i"; done
+          pip install -q OpenEXR opencv-python-headless opencolorio numpy imageio-ffmpeg
+          nproc; free -g
+      - name: Render
+        run: |
+          N=${{ github.event.inputs.chunks || '1' }}; C=${{ matrix.chunk }}
+          SPP=${{ github.event.inputs.spp || '32' }}; PCT=${{ github.event.inputs.pct || '70' }}
+          MAN=${{ github.event.inputs.manifest || 'dd2/jobs/full.json' }}
+          python3 tools/plan.py $MAN $N $C > segs.txt; cat segs.txt
+          mkdir -p exr png out
+          CFG=$(ls -d blender/*/datafiles/colormanagement)/config.ocio
+          while read BL S E; do
+            date; ./blender/blender -b "dd2/scenes/$BL" -P dd2/tools/render_seg.py -- $S $E $PWD/exr $SPP $PCT 2>&1 | grep -E "SEGMENT|Error|error|denoiser|Fra:.*Sample 1/|Missing|missing" | tail -40 || true; date
+            python3 dd2/tools/post.py dd2/tools/cam_meta.json $CFG exr png $(seq $S $E)
+            rm -f exr/*.exr
+          done < segs.txt
+          FF=$(command -v ffmpeg || python3 -c "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())")
+          while read BL S E; do
+            $FF -loglevel error -y -framerate 30 -start_number $S -i png/f_%04d.png -frames:v $((E-S+1)) -c:v libx264 -preset slow -crf 10 -pix_fmt yuv420p out/chunk_$(printf %04d $S)_$(printf %04d $E).mp4
+          done < segs.txt
+          for f in $(awk '{print $2}' segs.txt); do cp png/f_$(printf %04d $f).png out/ 2>/dev/null || true; done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ github.event.inputs.tag || 'b' }}-${{ matrix.chunk }}", path: out/, retention-days: 5}
