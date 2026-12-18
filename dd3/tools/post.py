@@ -93,9 +93,9 @@ def process(f, ip, op):
     L = (img * np.array([0.2126, 0.7152, 0.0722], np.float32)).sum(axis=2, keepdims=True)
     img = L + (img - L) * 1.15
     # sky: deep crimson with magenta-purple upper clouds (like the reference reel); ground keeps its own colours
-    skyc = img * np.array([1.0, 0.70, 0.78], np.float32)
+    skyc = img * np.array([1.0, 0.86, 0.84], np.float32)
     Ls = (skyc * np.array([0.2126, 0.7152, 0.0722], np.float32)).sum(axis=2, keepdims=True)
-    skyc = Ls + (skyc - Ls) * 1.35
+    skyc = Ls + (skyc - Ls) * 1.18
     sk = cv2.resize(skym, (img.shape[1], img.shape[0]))[..., None] if skym.shape[:2] != img.shape[:2] else skym
     img = np.clip(img * (1 - sk) + skyc * sk, 0, 1)
     L = (img * np.array([0.2126, 0.7152, 0.0722], np.float32)).sum(axis=2, keepdims=True)
@@ -124,7 +124,7 @@ def process(f, ip, op):
             ghosts += ring[..., None] * np.array(col, np.float32) * a
         # horizontal anamorphic-ish streak (subtle)
         st = np.exp(-((yy - cy) / (h * 0.004)) ** 2) * np.exp(-np.abs(xx - cx) / (w * 0.35))
-        ghosts += st[..., None] * np.array([1.0, 0.55, 0.3], np.float32) * 0.18
+        ghosts += st[..., None] * np.array([1.0, 0.55, 0.3], np.float32) * 0.07
         img = 1 - (1 - img) * (1 - np.clip(ghosts * vis, 0, 1))
     img = chroma(img, w / 700)
     # ---- vignette
