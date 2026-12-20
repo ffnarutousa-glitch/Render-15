@@ -31,7 +31,7 @@ def read_exr(p):
 def bloom(lin):
     h, w = lin.shape[:2]
     lum = lin.mean(2, keepdims=True)
-    hi = lin * np.clip((lum - 0.75) / 1.5, 0, 1)
+    hi = lin * np.clip((lum - 1.2) / 2.0, 0, 1)
     acc = np.zeros_like(lin)
     for s, wt in ((0.003, 0.40), (0.010, 0.30), (0.030, 0.22), (0.08, 0.16)):
         k = max(1.0, s * h)
@@ -59,7 +59,7 @@ def process(f):
     mask = cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 1.2)
     # B&W: luminance with a contrast S-curve, deep blacks, bright clean whites
     Y = disp[..., 0] * 0.2126 + disp[..., 1] * 0.7152 + disp[..., 2] * 0.0722
-    xs = [0.0, 0.025, 0.10, 0.28, 0.52, 0.78, 1.0]; ys = [0.0, 0.008, 0.085, 0.30, 0.64, 0.92, 1.0]
+    xs = [0.0, 0.05, 0.15, 0.32, 0.55, 0.80, 1.0]; ys = [0.0, 0.004, 0.05, 0.22, 0.58, 0.91, 1.0]
     Yc = np.interp(Y, xs, ys).astype(np.float32)
     bw = np.dstack([Yc, Yc, Yc])
     # red accent: keep hue, push saturation, keep its luminance relation
