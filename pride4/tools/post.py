@@ -60,9 +60,24 @@ def process(f):
         lin = bloom(lin); img = np.ascontiguousarray(lin.copy()); PROC.applyRGB(img); disp = np.clip(img, 0, 1)
         disp = cv2.resize(disp, (OW, OH), interpolation=cv2.INTER_LANCZOS4) if disp.shape[:2] != (OH, OW) else disp
     s = zoom_strength(f)
+    if f <= 26:   # star dots rushing outward (they become the fine radial streaks of the ref warp after the zoom blur)
+        rng = np.random.default_rng(5); nst = 3600
+        th_ = rng.uniform(0, 2 * np.pi, nst); lr0 = rng.uniform(np.log(0.01), np.log(1.2), nst); br = rng.uniform(0.35, 1.0, nst) ** 2
+        span = np.log(1.2) - np.log(0.01)
+        lr = (lr0 - np.log(0.01) + 0.10 * f) % span + np.log(0.01); rr = np.exp(lr)
+        layer = np.zeros(disp.shape[:2], np.float32); hh, ww = layer.shape
+        xs = (0.5 + rr * np.cos(th_) * 0.5) * ww; ys = (0.47 + rr * np.sin(th_) * 0.5 * ww / hh) * hh
+        for x_, y_, b_, r_ in zip(xs, ys, br, rr):
+            if 0 <= x_ < ww and 0 <= y_ < hh: cv2.circle(layer, (int(x_), int(y_)), 1 + int(2.5 * r_), float(b_), -1, lineType=cv2.LINE_AA)
+        fade = 1.0 - min(1.0, max(0.0, (f - 14) / 12.0))
+        yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32); rc = np.sqrt(((xx / ww - 0.5)) ** 2 + ((yy / hh - 0.47) * hh / ww) ** 2)
+        dark = 0.45 + 0.55 * np.clip(rc / 0.22, 0, 1)
+        disp = disp * (1 - fade * (1 - dark))[..., None]
+        disp = np.maximum(disp, (np.clip(layer * fade * 5.0, 0, 6.0))[..., None])
     if s > 0:
         disp = zoom_blur(disp, s, 7.0 * s / 0.36)
         disp = np.clip(disp * (1 + 0.25 * s / 0.36), 0, 1)
+    disp = np.clip(disp, 0, 1)
     out = grade4.grade(disp, f - 1)
     e = eye_params(f)
     if e:
